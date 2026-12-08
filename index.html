@@ -1,343 +1,348 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>MindFlow Studio - Pro Engine</title>
-    <style>
-        :root {
-            --bg-gradient: linear-gradient(135deg, #1b0a1c 0%, #080309 100%);
-            --panel-bg: rgba(255, 255, 255, 0.03);
-            --panel-border: rgba(255, 255, 255, 0.08);
-            --card-bg: rgba(255, 255, 255, 0.01);
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --accent: #ec4899; 
-            --accent-gradient: linear-gradient(135deg, #ec4899 0%, #be185d 100%);
-            --accent-glow: rgba(236, 72, 153, 0.4);
-            --animation-bg: pulseDark 12s ease infinite alternate;
-        }
-
-        [data-theme="light"] {
-            --bg-gradient: linear-gradient(135deg, #f5f3ff 0%, #fdf2f8 100%);
-            --panel-bg: rgba(255, 255, 255, 0.65);
-            --panel-border: rgba(236, 72, 153, 0.15);
-            --card-bg: rgba(255, 255, 255, 0.5);
-            --text-main: #2e1065;
-            --text-muted: #6b7280;
-            --accent-glow: rgba(236, 72, 153, 0.2);
-            --animation-bg: pulseLight 12s ease infinite alternate;
-        }
-
-        @keyframes pulseDark { 0% { background-color: #110512; } 100% { background-color: #030a16; } }
-        @keyframes pulseLight { 0% { background-color: #faf5ff; } 100% { background-color: #fff1f2; } }
-
-        * {
-            box-sizing: border-box; margin: 0; padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            -webkit-tap-highlight-color: transparent;
-            transition: background 0.4s ease, border-color 0.4s ease, color 0.4s ease, box-shadow 0.3s ease;
-        }
-
-        body {
-            background: var(--bg-gradient); animation: var(--animation-bg);
-            color: var(--text-main); min-height: 100vh;
-            display: flex; justify-content: center; align-items: flex-start; padding: 16px;
-        }
-
-        .container {
-            background: var(--panel-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-            border: 1px solid var(--panel-border); border-radius: 28px; padding: 24px 16px;
-            width: 100%; max-width: 480px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.08); margin-bottom: 40px;
-        }
-
-        .theme-bar {
-            display: flex; justify-content: space-between; align-items: center;
-            margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid var(--panel-border);
-        }
-
-        .color-pickers { display: flex; gap: 10px; }
-        .color-dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
-        .color-dot.active { border-color: var(--text-main); transform: scale(1.2); box-shadow: 0 0 10px var(--accent); }
-        .mode-toggle { background: var(--panel-border); border: none; color: var(--text-main); padding: 8px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
-
-        header { text-align: center; margin-bottom: 24px; }
-        h1 { font-size: 1.9rem; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
-        .subtitle { font-size: 0.85rem; color: var(--text-muted); }
-
-        .playlist { display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px; }
-        
-        .track-card {
-            background: var(--card-bg); border: 1px solid var(--panel-border); border-radius: 18px; padding: 16px;
-            display: flex; flex-direction: column; gap: 12px; position: relative;
-        }
-        .track-card.playing-now {
-            border-color: var(--accent);
-            box-shadow: 0 0 14px var(--accent-glow);
-            background: rgba(255, 255, 255, 0.03);
-        }
-
-        .card-top { display: flex; justify-content: space-between; align-items: center; }
-        .track-number { font-size: 0.75rem; font-weight: 700; color: var(--accent); letter-spacing: 0.5px; }
-        .btn-delete { background: transparent; border: none; color: #ef4444; font-size: 1.1rem; padding: 4px 8px; cursor: pointer; }
-
-        /* Fixed Tap Targets */
-        .custom-file-btn { 
-            display: block; width: 100%; background: rgba(0, 0, 0, 0.02); 
-            border: 1px dashed var(--panel-border); padding: 14px; border-radius: 12px; 
-            text-align: center; font-size: 0.85rem; color: var(--text-main); cursor: pointer; 
-        }
-
-        .card-bottom { display: flex; justify-content: space-between; align-items: center; background: rgba(0, 0, 0, 0.02); padding: 8px 14px; border-radius: 12px; }
-        .loop-label { font-size: 0.85rem; color: var(--text-muted); }
-        .loop-counter { display: flex; align-items: center; gap: 16px; }
-        .loop-counter button { background: var(--panel-border); border: none; color: var(--text-main); width: 34px; height: 34px; border-radius: 50%; font-size: 1.2rem; cursor: pointer;}
-        .loop-count { font-size: 1rem; font-weight: 600; min-width: 16px; text-align: center; }
-
-        .btn-secondary { width: 100%; background: transparent; border: 1px dashed var(--panel-border); color: var(--text-muted); padding: 14px; border-radius: 14px; font-size: 0.9rem; margin-bottom: 24px; cursor: pointer; }
-
-        .controls-dashboard {
-            background: rgba(0, 0, 0, 0.15); border: 1px solid var(--panel-border);
-            border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 14px; margin-top: 10px;
-        }
-
-        .dashboard-buttons { display: flex; justify-content: center; align-items: center; gap: 16px; }
-
-        .btn-media {
-            background: var(--panel-border); border: none; color: var(--text-main);
-            padding: 12px 24px; border-radius: 30px; font-size: 0.9rem; font-weight: 600; cursor: pointer; min-width: 100px;
-        }
-        .btn-media.master-trigger {
-            background: var(--accent-gradient); color: white; font-size: 1rem; padding: 14px 28px; box-shadow: 0 4px 15px var(--accent-glow);
-        }
-        .btn-media.master-trigger.active-pulse { animation: pulseAction 2s infinite alternate; }
-        @keyframes pulseAction { 0% { box-shadow: 0 4px 12px var(--accent-glow); } 100% { box-shadow: 0 4px 22px var(--accent); transform: scale(1.02); } }
-
-        .btn-media:disabled { background: #475569; color: #94a3b8; cursor: not-allowed; box-shadow: none; }
-        
-        .reset-link {
-            text-align: center; font-size: 0.75rem; color: #ef4444; margin-top: 8px; cursor: pointer; text-decoration: underline; display: none;
-        }
-
-        #status { margin-top: 8px; font-size: 0.85rem; color: var(--accent); text-align: center; font-weight: 500; min-height: 20px; }
-        .locked { pointer-events: none; opacity: 0.4; }
-    </style>
+<meta charset="utf-8">
+<title>Beat Strobe</title>
+<meta name="claude:search" content="Music-synced flicker light. Load an audio file, the page maps its beat grid, then flashes a full-screen color at a multiple of the beat, phase-locked to the kicks. Works fullscreen in a desktop or phone browser and in a WebXR headset such as Meta Quest. Dim red by default, with brightness, duty cycle and latency controls and a tap-anywhere panic stop. Similar to a flicker light or dreamachine driven by BPM.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f4f6;--card:#fff;--fg:#1a1a1f;--mut:#62626d;--line:#d9d9e0;--acc:#c0262d;--accfg:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0d11;--card:#17171d;--fg:#ececf1;--mut:#9a9aa6;--line:#2c2c36;--acc:#d9393f;--accfg:#fff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d0d11;--card:#17171d;--fg:#ececf1;--mut:#9a9aa6;--line:#2c2c36;--acc:#d9393f;--accfg:#fff;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{margin:8px 0 2px;font-size:26px}h2{margin:0 0 8px;font-size:16px}
+.sub,.note{color:var(--mut);font-size:13px;margin:4px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.warn{border-color:var(--acc)}
+.row{display:grid;grid-template-columns:120px 1fr 64px;gap:8px;align-items:center;margin:8px 0}
+.row2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+input[type=range]{width:100%}
+input[type=number],select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
+input[type=number]{width:90px}
+button{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
+button.primary{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:600}
+button:disabled{opacity:.4;cursor:not-allowed}
+.locked{opacity:.4;pointer-events:none}
+#info{font-variant-numeric:tabular-nums}
+#stage{position:fixed;inset:0;background:#000;z-index:99}
+#stage[hidden]{display:none}
+#hint{position:absolute;left:0;right:0;bottom:24px;text-align:center;color:#3a3a3a;font-size:13px;transition:opacity 1.5s}
+:root,:root:not([data-theme="light"]),:root[data-theme="dark"]{--bg:#0a0618;--card:rgba(24,14,48,.62);--fg:#ece8ff;--mut:#a79fcf;--line:rgba(160,120,255,.28);--acc:#8b5cf6;--accfg:#fff;color-scheme:dark}
+body{background-color:var(--bg);background-image:radial-gradient(ellipse at 50% 0%,#1d0f4a 0%,transparent 65%)}
+body::before,body::after{content:"";position:fixed;left:50%;top:36%;width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;z-index:-1;pointer-events:none;-webkit-mask:radial-gradient(circle closest-side,#000 0,rgba(0,0,0,.35) 30%,transparent 62%);mask:radial-gradient(circle closest-side,#000 0,rgba(0,0,0,.35) 30%,transparent 62%)}
+body::before{background:repeating-conic-gradient(rgba(139,92,246,.16) 0 7deg,transparent 7deg 14deg);animation:spin 120s linear infinite}
+body::after{background:repeating-radial-gradient(circle,rgba(236,72,153,.14) 0 3px,transparent 3px 26px);animation:breathe 9s ease-in-out infinite alternate}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes breathe{from{transform:scale(.92)}to{transform:scale(1.08)}}
+@keyframes pulse{0%,100%{transform:scale(.9);opacity:.8}50%{transform:scale(1.08);opacity:1}}
+@media (prefers-reduced-motion:reduce){body::before,body::after,.orb{animation:none}}
+.orb{width:54px;height:54px;border-radius:50%;margin:6px 0;background:radial-gradient(circle at 35% 35%,#f0abfc,#8b5cf6 55%,#2e1065);box-shadow:0 0 28px 6px rgba(139,92,246,.55);animation:pulse 6s ease-in-out infinite}
+h1{font-weight:300;letter-spacing:.14em;text-transform:uppercase;background:linear-gradient(90deg,#c4b5fd,#f0abfc,#93c5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 0 24px rgba(139,92,246,.12)}
+.warn{border-color:#e0454c}
+input[type=range],input[type=checkbox]{accent-color:#a78bfa}
+button.primary{background:linear-gradient(135deg,#7c3aed,#db2777);border:0;box-shadow:0 0 18px rgba(139,92,246,.45)}
+.seg{display:flex;margin:12px 0;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;background:transparent;padding:10px}
+.seg button.on{background:rgba(139,92,246,.38);color:#fff}
+body.man .so,body:not(.man) .mo{display:none}
+</style>
 </head>
 <body>
+<main>
+<div class="orb"></div><h1>Beat Strobe</h1>
+<p class="sub">Beat-locked flicker for desktop and VR. It maps the beat grid of a track, then flashes at a multiple of the beat, in phase with the kicks.</p>
 
-    <div class="container">
-        <div class="theme-bar">
-            <div class="color-pickers">
-                <div class="color-dot active" style="background: #ec4899;" onclick="setVibe('#ec4899', 'linear-gradient(135deg, #ec4899 0%, #be185d 100%)', '#1b0a1c', '#080309', this)"></div>
-                <div class="color-dot" style="background: #a855f7;" onclick="setVibe('#a855f7', 'linear-gradient(135deg, #a855f7 0%, #7e22ce 100%)', '#12071f', '#06020b', this)"></div>
-                <div class="color-dot" style="background: #6366f1;" onclick="setVibe('#6366f1', 'linear-gradient(135deg, #6366f1 0%, #0a0b1c', '#020209', this)"></div>
-                <div class="color-dot" style="background: #14b8a6;" onclick="setVibe('#14b8a6', 'linear-gradient(135deg, #14b8a6 0%, #0f766e 100%)', '#031715', '#010706', this)"></div>
-            </div>
-            <button class="mode-toggle" id="modeBtn" onclick="toggleMode()">☀️ Light Mode</button>
-        </div>
+<section class="card warn">
+<h2>Read this first</h2>
+<p>Flicker between roughly 3 and 30 Hz can trigger seizures, even in people who don’t know they’re photosensitive. Don’t use this with epilepsy or a seizure history, when sleep-deprived or intoxicated. Start dim, sit or lie down, and stop right away if you feel nauseous, get a headache or see odd visual effects. Warn anyone before they try it.</p>
+<label><input type="checkbox" id="ack"> I understand and want to continue</label>
+</section>
 
-        <header>
-            <h1>MindFlow</h1>
-            <p class="subtitle">Streaming Audio Sequencer</p>
-        </header>
+<div id="app" class="locked">
+<div class="seg"><button id="mSync" class="on">Synced to music</button><button id="mMan">Manual</button></div>
+<section class="card so">
+<h2>Music</h2>
+<div class="row2">
+<input type="file" id="file" accept="audio/*">
+<button id="test">Test track (128 BPM kick)</button>
+</div>
+<div class="row2"><label for="band">Follow</label>
+<select id="band"><option value="low">Kick / bass (low-passed)</option><option value="full">Everything</option></select></div>
+<p class="note" id="status">No track loaded. Files stay on your device.</p>
+</section>
 
-        <div class="playlist" id="playlistContainer"></div>
+<section class="card so">
+<h2>Tempo</h2>
+<div class="row2">
+<input type="number" id="bpm" min="40" max="220" step="0.1" placeholder="BPM">
+<button id="half">½×</button><button id="dbl">2×</button>
+<label><input type="checkbox" id="halfbeat"> Shift half a beat</label>
+</div>
+<p class="note">If it locked onto half or double time, or onto the off-beat, fix it here. Typing a BPM re-fits the grid.</p>
+<p id="info" class="note">Load a track to begin.</p>
+</section>
 
-        <button class="btn-secondary" id="addSegmentBtn" onclick="addTrackCard()">+ Add Audio Segment</button>
-        
-        <div class="controls-dashboard">
-            <div class="dashboard-buttons">
-                <button class="btn-media master-trigger" id="playPauseBtn" onclick="handlePlayPause()">Play Session</button>
-                <button class="btn-media" id="skipBtn" onclick="handleSkip()" disabled>Skip ➔</button>
-            </div>
-            <div id="status">Upload files to begin.</div>
-            <div class="reset-link" id="resetBtn" onclick="endFullSession()">Stop & Reset Queue</div>
-        </div>
-    </div>
+<section class="card so">
+<h2>Intensity follow <small style="color:var(--mut);font-weight:400">(experimental)</small></h2>
+<label><input type="checkbox" id="iOn"> Let the track’s energy shape the light</label>
+<div class="row2"><label for="idrive">Drives</label><select id="idrive"><option value="bri">Brightness</option><option value="freq">Flicker frequency</option><option value="both">Both</option></select></div>
+<div class="row"><label for="idepth">Depth</label><input id="idepth" type="range" min="0" max="80" step="5" value="40" data-u="%"><output></output></div>
+<p class="note">Estimates an energy curve from loudness, onset density, bass and brightness (plain DSP, no neural net). Your light settings below act as the ceiling: calmer parts go dimmer or slower, never past them. Frequency changes only happen on beat boundaries, so the phase lock holds. With a fixed multiple chosen, it only affects brightness. Weak on tracks with little dynamic range.</p>
+</section>
 
-    <script>
-        let trackCounter = 0;
-        let currentMode = "dark"; 
-        let currentDarkBaseBg = "#1b0a1c"; let currentDarkDeepBg = "#080309";
+<section class="card mo">
+<h2>Manual flicker</h2>
+<div class="row"><label for="mf0">Start</label><input id="mf0" type="range" min="1" max="20" step="0.5" value="10" data-u=" Hz"><output></output></div>
+<div class="row"><label for="mf1">End</label><input id="mf1" type="range" min="1" max="20" step="0.5" value="10" data-u=" Hz"><output></output></div>
+<div class="row"><label for="mdur">Duration</label><input id="mdur" type="range" min="0" max="60" step="1" value="0" data-u=" min"><output></output></div>
+<p class="note">No audio, no sync. Duration 0 holds the Start frequency until you stop it. Otherwise the frequency glides from Start to End over the duration, then it stops on its own. Capped at 20 Hz.</p>
+<p id="minfo" class="note"></p>
+</section>
 
-        // New Native Streaming Audio Engine
-        const masterAudio = new Audio();
-        let playlistQueue = [];
-        let currentQueueIndex = 0;
-        let isPlaying = false;
+<section class="card">
+<h2>Light</h2>
+<div class="row so"><label for="hz">Target flicker</label><input id="hz" type="range" min="3" max="20" step="0.5" value="10" data-u=" Hz"><output></output></div>
+<div class="row2 so"><label for="mult">Multiple of beat</label>
+<select id="mult"><option value="0">Auto (closest to target)</option><option value="1">×1</option><option value="2">×2</option><option value="3">×3</option><option value="4">×4</option><option value="5">×5</option><option value="6">×6</option><option value="8">×8</option><option value="12">×12</option></select></div>
+<div class="row2"><label for="col">Color</label>
+<select id="col"><option value="255,0,0">Deep red</option><option value="255,120,0">Amber</option><option value="255,255,255">White</option><option value="40,90,255">Blue</option></select></div>
+<div class="row"><label for="br">Brightness</label><input id="br" type="range" min="3" max="100" step="1" value="15" data-u="%"><output></output></div>
+<div class="row"><label for="duty">On-time</label><input id="duty" type="range" min="20" max="70" step="5" value="50" data-u="%"><output></output></div>
+<div class="row so"><label for="lat">Sync offset</label><input id="lat" type="range" min="-150" max="150" step="5" value="0" data-u=" ms"><output></output></div>
+<p class="note so">Positive offset flashes later. Tune it until the flash feels glued to the kick. Frequency is capped at 20 Hz.</p>
+</section>
 
-        window.onload = () => { addTrackCard(); addTrackCard(); };
+<section class="card">
+<h2>Start</h2>
+<div class="row2">
+<button id="go" class="primary" disabled>Start (this screen)</button>
+<button id="vr" disabled>Enter VR</button>
+</div>
+<p class="note">Desktop: tap, click or press any key to stop. VR: set everything above first, then any controller button stops and exits. In VR the page asks for the highest refresh rate the headset offers. If VR is greyed out, open this page directly in the headset browser, not embedded.</p>
+<p class="note" id="vrnote"></p>
+</section>
+</div>
+</main>
 
-        // Theme Logic
-        function toggleMode() {
-            const body = document.documentElement; const btn = document.getElementById('modeBtn');
-            if (currentMode === "dark") { currentMode = "light"; body.setAttribute('data-theme', 'light'); btn.innerText = "🌙 Night Mode"; } 
-            else { currentMode = "dark"; body.removeAttribute('data-theme'); btn.innerText = "☀️ Light Mode"; body.style.setProperty('--bg-gradient', `linear-gradient(135deg, ${currentDarkBaseBg} 0%, ${currentDarkDeepBg} 100%)`); }
-        }
+<div id="stage" hidden><div id="hint">Tap or press any key to stop</div></div>
 
-        function setVibe(accentHex, gradientStr, darkBase, darkDeep, element) {
-            const body = document.documentElement;
-            document.querySelectorAll('.color-dot').forEach(dot => dot.classList.remove('active')); element.classList.add('active');
-            currentDarkBaseBg = darkBase; currentDarkDeepBg = darkDeep;
-            body.style.setProperty('--accent', accentHex); body.style.setProperty('--accent-gradient', gradientStr);
-            if (currentMode === "dark") body.style.setProperty('--bg-gradient', `linear-gradient(135deg, ${darkBase} 0%, ${darkDeep} 100%)`);
-        }
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const S={buf:null,name:"",os:null,fs:0,bpm:0,beats:null,idx:0,N:1,f:10,duty:.5,latency:0,half:false,rgb:"#000",rgbf:[0,0,0],playing:false,src:null,startedAt:0,xr:null,guard:0,hz:60,mode:""};
+let ctx=null;
+const getCtx=()=>ctx||(ctx=new (window.AudioContext||window.webkitAudioContext)());
+const setStatus=t=>$("status").textContent=t;
 
-        // Playlist Builder
-        function addTrackCard() {
-            trackCounter++;
-            const container = document.getElementById('playlistContainer');
-            const card = document.createElement('div');
-            card.className = 'track-card'; card.id = `track-${trackCounter}`; card.setAttribute('data-loops', '1');
+/* ---------- analysis ---------- */
+function analyze(){
+  const b=S.buf,sr=b.sampleRate,n=b.length,H=Math.round(sr/200),fs=sr/H;
+  const ch=[];for(let c=0;c<b.numberOfChannels;c++)ch.push(b.getChannelData(c));
+  const a=$("band").value==="low"?1-Math.exp(-2*Math.PI*150/sr):1;
+  const nb=Math.floor(n/H),env=new Float32Array(nb),ld=new Float32Array(nb),lo=new Float32Array(nb),hf=new Float32Array(nb);let y1=0,y2=0,l1=0,l2=0,h1=0;
+  const aL=1-Math.exp(-2*Math.PI*150/sr),aH=1-Math.exp(-2*Math.PI*2500/sr);
+  for(let j=0;j<nb;j++){let e=0,e0=0,eL=0,eH=0;for(let i=j*H;i<(j+1)*H;i++){let x=0;for(let c=0;c<ch.length;c++)x+=ch[c][i];x/=ch.length;y1+=a*(x-y1);y2+=a*(y1-y2);e+=y2*y2;e0+=x*x;l1+=aL*(x-l1);l2+=aL*(l1-l2);eL+=l2*l2;h1+=aH*(x-h1);eH+=(x-h1)*(x-h1)}env[j]=Math.sqrt(e/H);ld[j]=Math.sqrt(e0/H);lo[j]=Math.sqrt(eL/H);hf[j]=Math.sqrt(eH/H)}
+  let mx=1e-9;for(const v of env)if(v>mx)mx=v;
+  const o=new Float32Array(nb);let prev=0;
+  for(let j=0;j<nb;j++){const l=Math.log(1+200*env[j]/mx);o[j]=Math.max(0,l-prev);prev=l}
+  const os=new Float32Array(nb);
+  for(let j=1;j<nb-1;j++)os[j]=(o[j-1]+2*o[j]+o[j+1])/4;
+  S.os=os;S.fs=fs;buildIntensity(ld,lo,hf,o,fs);
+  const N=Math.min(nb,Math.floor(180*fs));let mean=0;for(let i=0;i<N;i++)mean+=o[i];mean/=N;
+  const oc=new Float32Array(N);for(let i=0;i<N;i++)oc[i]=o[i]-mean;
+  const maxL=Math.ceil(2*60*fs/68)+2,R=new Float32Array(maxL+2);
+  for(let l=1;l<=maxL+1;l++){let s=0;for(let i=l;i<N;i++)s+=oc[i]*oc[i-l];R[l]=s/(N-l)}
+  const rl=x=>{const i=Math.floor(x),f=x-i;return R[i]*(1-f)+R[i+1]*f};
+  let best=120,bs=-1e18;
+  for(let bpm=70;bpm<=180;bpm+=.25){const lag=60*fs/bpm,w=Math.exp(-.5*Math.pow(Math.log2(bpm/120)/.6,2)),sc=w*(rl(lag)+.5*rl(2*lag));if(sc>bs){bs=sc;best=bpm}}
+  return best;
+}
+/* intensity curve: loudness + onset density + bass + brightness, smoothed (experimental) */
+const rgbOf=m=>"rgb("+S.base.map(v=>Math.round(v*S.b*m)).join(",")+")";
+function movavg(a,w){const n=a.length,P=new Float64Array(n+1);for(let i=0;i<n;i++)P[i+1]=P[i]+a[i];const h=w>>1,r=new Float32Array(n);for(let i=0;i<n;i++){const l=Math.max(0,i-h),u=Math.min(n,i+h+1);r[i]=(P[u]-P[l])/(u-l)}return r}
+function norm(a){const s=Float32Array.from(a).sort(),lo=s[Math.floor(s.length*.05)],hi=s[Math.floor(s.length*.95)];if(hi-lo<1e-4)return a.map(()=>.5);const d=hi-lo;return a.map(v=>Math.max(0,Math.min(1,(v-lo)/d)))}
+function buildIntensity(ld,lo,hf,o,fs){
+  const w=Math.round(3*fs),lg=a=>a.map(v=>Math.log(1e-4+v)),n=ld.length,mix=new Float32Array(n);
+  const F=[norm(movavg(lg(ld),w)),norm(movavg(o,w)),norm(movavg(lg(lo),w)),norm(movavg(lg(hf),w))],W=[.35,.25,.2,.2];
+  for(let i=0;i<n;i++)mix[i]=F.reduce((s,f,k)=>s+W[k]*f[i],0);
+  const sm=movavg(mix,Math.round(2*fs)),step=Math.max(1,Math.round(fs/20)),out=new Float32Array(Math.ceil(n/step));
+  for(let i=0;i<out.length;i++)out[i]=sm[Math.min(n-1,i*step)];
+  S.inten=out;S.intRate=fs/step;
+}
+function iAt(t){const A=S.inten;if(!A||A.length<3)return .5;const x=Math.max(0,Math.min(A.length-1.001,t*S.intRate)),i=Math.floor(x),f=x-i;return A[i]*(1-f)+A[i+1]*f}
+const mOf=I=>(1-S.idepth)+S.idepth*I;
+function computeNk(){
+  S.useInt=$("iOn").checked&&!!S.inten;S.Nk=null;
+  const B=S.beats;if(!B||!S.useInt)return;
+  const tHz=+$("hz").value,man=+$("mult").value;
+  S.Nk=B.map((b,k)=>{
+    if(S.idrive==="bri"||man)return S.N;
+    const nx=B[k+1]||b+60/S.bpm,bh=1/(nx-b),tf=Math.max(3,tHz*mOf(iAt((b+nx)/2)));
+    return Math.max(1,Math.min(Math.round(tf/bh),Math.floor(20/bh)||1));
+  });
+}
+function fitGrid(b0,span){
+  const o=S.os,fs=S.fs,nb=o.length;let best={sc:-1,bpm:b0,phi:0};
+  for(let b=b0-span;b<=b0+span+1e-9;b+=span/30){
+    const P=60*fs/b;
+    for(let phi=0;phi<P;phi+=1){let sc=0,c=0;for(let x=phi;x<nb-1;x+=P){sc+=o[Math.round(x)];c++}sc/=c||1;if(sc>best.sc)best={sc,bpm:b,phi}}
+  }
+  return best;
+}
+const med=(a,w)=>Array.from(a,(_,i)=>{const s=Array.from(a.slice(Math.max(0,i-w),i+w+1)).sort((x,y)=>x-y);return s[s.length>>1]});
+function buildBeats(bpm,phi){
+  const o=S.os,fs=S.fs,nb=o.length,P=60*fs/bpm,K=Math.floor((nb-2-phi)/P)+1,base=[],sh=new Array(K).fill(0),W=8,Rg=Math.floor(P/4);
+  for(let k=0;k<K;k++)base.push(phi+k*P);
+  for(let k=0;k<K;k++){
+    let bestS=0,bsc=-1,zero=0;
+    for(let s=-Rg;s<=Rg;s++){let sc=0;for(let j=Math.max(0,k-W);j<=Math.min(K-1,k+W);j++){const i=Math.round(base[j]+s);if(i>=0&&i<nb)sc+=o[i]}if(s===0)zero=sc;if(sc>bsc){bsc=sc;bestS=s}}
+    sh[k]=bsc>zero*1.1?bestS:0;
+  }
+  const sm=med(sh,4);
+  return base.map((v,k)=>(v+sm[k])/fs);
+}
+function setBuffer(buf,name){
+  S.buf=buf;S.name=name;S.beats=null;updateButtons();setStatus("Analyzing…");
+  setTimeout(()=>{
+    try{const g=fitGrid(analyze(),1.5);applyGrid(g.bpm,g.phi);setStatus(name+" · "+Math.floor(buf.duration/60)+":"+String(Math.floor(buf.duration%60)).padStart(2,"0"))}
+    catch(e){setStatus("Analysis failed on that file.")}
+  },30);
+}
+function applyGrid(bpm,phi){S.bpm=bpm;S.beats=buildBeats(bpm,phi);$("bpm").value=bpm.toFixed(1);refresh();updateButtons()}
 
-            // Fixed Tap Architecture: The button visually exists, but triggers the hidden input safely via JS.
-            card.innerHTML = `
-                <div class="card-top">
-                    <span class="track-number">Segment ${trackCounter}</span>
-                    <button class="btn-delete" onclick="deleteTrack(${trackCounter})">✕</button>
-                </div>
-                <button class="custom-file-btn" onclick="document.getElementById('file-${trackCounter}').click()" id="file-label-${trackCounter}">Choose audio file...</button>
-                <input type="file" id="file-${trackCounter}" accept="audio/*" style="display: none;" onchange="updateTrackName(${trackCounter}, this)">
-                <div class="card-bottom">
-                    <span class="loop-label">Repeat count:</span>
-                    <div class="loop-counter">
-                        <button onclick="adjustLoop(${trackCounter}, -1)">−</button>
-                        <span class="loop-count" id="loop-val-${trackCounter}">1</span>
-                        <button onclick="adjustLoop(${trackCounter}, 1)">+</button>
-                    </div>
-                </div>
-            `;
-            container.appendChild(card); renumberTracks();
-        }
+/* ---------- inputs ---------- */
+$("file").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;setStatus("Decoding…");
+  try{setBuffer(await getCtx().decodeAudioData(await f.arrayBuffer()),f.name)}
+  catch(err){setStatus("Couldn’t decode that file. Try MP3, WAV, M4A or OGG.")}
+};
+$("test").onclick=()=>{
+  const c=getCtx(),sr=c.sampleRate,bpm=128,dur=45,b=c.createBuffer(1,Math.floor(sr*dur),sr),d=b.getChannelData(0),pb=60/bpm;
+  for(let k=0;k*pb<dur;k++){const s=Math.floor(k*pb*sr);for(let i=0;i<sr*.3&&s+i<d.length;i++){const t=i/sr;d[s+i]+=.9*Math.exp(-t*12)*Math.sin(2*Math.PI*(50*t+110*(1-Math.exp(-35*t))/35))}}
+  setBuffer(b,"Test kick, 128 BPM");
+};
+$("band").onchange=()=>S.buf&&setBuffer(S.buf,S.name);
+$("bpm").onchange=()=>{if(!S.os)return;const v=+$("bpm").value;if(v<40||v>220)return;const g=fitGrid(v,.4);applyGrid(g.bpm,g.phi)};
+$("half").onclick=()=>{if(S.bpm/2>=40){$("bpm").value=(S.bpm/2).toFixed(1);$("bpm").onchange()}};
+$("dbl").onclick=()=>{if(S.bpm*2<=220){$("bpm").value=(S.bpm*2).toFixed(1);$("bpm").onchange()}};
+$("ack").onchange=()=>{$("app").classList.toggle("locked",!$("ack").checked);updateButtons()};
+function updateButtons(){
+  const ok=$("ack").checked&&(S.manualMode||(S.beats&&S.beats.length>=4));
+  $("go").disabled=!ok;$("vr").disabled=!(ok&&S.vrOK);
+}
+function readCtl(){
+  S.duty=$("duty").value/100;S.latency=$("lat").value/1000;S.half=$("halfbeat").checked;
+  const base=$("col").value.split(",").map(Number),b=$("br").value/100;
+  S.rgb="rgb("+base.map(v=>Math.round(v*b)).join(",")+")";S.rgbf=base.map(v=>v/255*b);S.base=base;S.b=b;S.idrive=$("idrive").value;S.idepth=$("idepth").value/100;
+  document.querySelectorAll("input[type=range]").forEach(r=>r.nextElementSibling.textContent=r.value+(r.dataset.u||""));
+}
+function refresh(){
+  readCtl();
+  const mf0=+$("mf0").value,mf1=+$("mf1").value,md=+$("mdur").value;
+  $("minfo").textContent=(md>0?mf0+" → "+mf1+" Hz over "+md+" min":mf0+" Hz, constant")+" · display ≈ "+S.hz+" Hz ("+(S.hz/mf0).toFixed(1)+" frames per cycle at start)";
+  if(!S.beats){$("info").textContent="Load a track to begin.";return}
+  const bh=S.bpm/60,m=+$("mult").value;
+  let N=m||Math.round(+$("hz").value/bh);
+  N=Math.max(1,Math.min(N,Math.floor(20/bh)||1));
+  S.N=N;S.f=N*bh;computeNk();
+  $("info").textContent="Beat ≈ "+S.bpm.toFixed(1)+" BPM · "+S.beats.length+" beats mapped · ×"+N+" → "+S.f.toFixed(1)+" Hz · display ≈ "+S.hz+" Hz ("+(S.hz/S.f).toFixed(1)+" frames per cycle)";
+}
+document.addEventListener("input",refresh);
+refresh();
+(function(){let n=0,last=0,sum=0;function f(t){if(last){sum+=t-last;n++}last=t;if(n<45)requestAnimationFrame(f);else{S.hz=Math.round(1000/(sum/n));refresh()}}requestAnimationFrame(f)})();
 
-        function deleteTrack(id) { const card = document.getElementById(`track-${id}`); if (card) { card.remove(); renumberTracks(); } }
+/* ---------- playback + phase ---------- */
+function trackTime(){
+  const c=ctx;let at=c.currentTime-(c.outputLatency||c.baseLatency||0);
+  if(c.getOutputTimestamp){const ts=c.getOutputTimestamp();if(ts.contextTime>0){const v=ts.contextTime+(performance.now()-ts.performanceTime)/1000;if(Math.abs(v-c.currentTime)<.5)at=v}}
+  return at-S.startedAt;
+}
+function beatPos(t){
+  const B=S.beats,n=B.length;
+  if(t<B[0])return(t-B[0])/(B[1]-B[0]);
+  if(t>=B[n-1])return n-1+(t-B[n-1])/(B[n-1]-B[n-2]);
+  let i=Math.min(S.idx,n-2);
+  while(i<n-2&&B[i+1]<=t)i++;while(i>0&&B[i]>t)i--;
+  S.idx=i;return i+(t-B[i])/(B[i+1]-B[i]);
+}
+function manualLit(){
+  S.curM=1;const t=(performance.now()-S.mt0)/1000;if(t<0)return false;
+  const f0=+$("mf0").value,f1=+$("mf1").value,D=+$("mdur").value*60;let ph;
+  if(D>0){if(t>=D){stopAll();return false}ph=f0*t+(f1-f0)*t*t/(2*D)}else ph=f0*t;
+  return((ph%1)+1)%1<S.duty;
+}
+function isLit(){
+  if(S.manualMode)return manualLit();
+  const t=trackTime();if(t<0)return false;
+  const p=beatPos(t-S.latency)+(S.half?.5:0);
+  let N=S.N;
+  if(S.Nk){const k=Math.max(0,Math.min(S.Nk.length-1,Math.floor(p)));N=S.Nk[k]}
+  S.curM=(S.useInt&&S.idrive!=="freq")?mOf(iAt(t)):1;
+  return(((p%1)+1)%1*N)%1<S.duty;
+}
+async function startPlayback(){
+  const c=getCtx();await c.resume();
+  const src=c.createBufferSource();src.buffer=S.buf;src.connect(c.destination);
+  const at=c.currentTime+.15;S.startedAt=at;S.idx=0;S.src=src;S.playing=true;
+  src.onended=()=>{if(S.playing)stopAll()};src.start(at);
+}
+function stopAll(){
+  if(!S.playing&&!S.xr)return;
+  S.playing=false;try{S.src&&S.src.stop()}catch(e){}S.src=null;
+  $("stage").hidden=true;
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  const x=S.xr;S.xr=null;if(x)x.end().catch(()=>{});
+  S.mode="";
+}
+["keydown"].forEach(ev=>document.addEventListener(ev,()=>{if(S.playing&&performance.now()>S.guard)stopAll()}));
+$("stage").addEventListener("pointerdown",()=>{if(performance.now()>S.guard)stopAll()});
+document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&S.mode==="desk")stopAll()});
 
-        function adjustLoop(id, delta) {
-            const card = document.getElementById(`track-${id}`); const countSpan = document.getElementById(`loop-val-${id}`);
-            let currentLoops = Math.max(1, Math.min(20, parseInt(card.getAttribute('data-loops')) + delta));
-            card.setAttribute('data-loops', currentLoops); countSpan.innerText = currentLoops;
-        }
+/* ---------- desktop mode ---------- */
+$("go").onclick=async()=>{
+  refresh();if(!S.manualMode)getCtx().resume();
+  S.guard=performance.now()+500;S.mode="desk";
+  $("stage").hidden=false;$("stage").style.background="#000";
+  $("hint").style.opacity=1;setTimeout(()=>$("hint").style.opacity=0,2500);
+  try{await document.documentElement.requestFullscreen()}catch(e){}
+  if(S.manualMode)startManual();else await startPlayback();
+  const frame=()=>{if(!S.playing)return;$("stage").style.background=isLit()?rgbOf(S.curM):"#000";requestAnimationFrame(frame)};
+  requestAnimationFrame(frame);
+};
 
-        function updateTrackName(id, input) {
-            const buttonLabel = document.getElementById(`file-label-${id}`);
-            if (input.files && input.files[0]) {
-                let name = input.files[0].name; if(name.length > 30) name = name.substring(0, 27) + '...';
-                buttonLabel.innerText = "✓ " + name;
-            } else { buttonLabel.innerText = "Choose audio file..."; }
-        }
+/* ---------- mode switch ---------- */
+S.manualMode=false;
+function setMode(m){S.manualMode=m==="man";document.body.classList.toggle("man",S.manualMode);$("mSync").classList.toggle("on",!S.manualMode);$("mMan").classList.toggle("on",S.manualMode);updateButtons();refresh()}
+$("mSync").onclick=()=>setMode("sync");$("mMan").onclick=()=>setMode("man");
+function startManual(){S.mt0=performance.now()+400;S.playing=true}
 
-        function renumberTracks() {
-            document.querySelectorAll('.track-card').forEach((card, index) => {
-                const label = card.querySelector('.track-number');
-                if (label.innerText.startsWith('Segment')) label.innerText = `Segment ${index + 1}`;
-            });
-        }
-
-        function updateStatus(text) { document.getElementById('status').innerText = text; }
-
-        // Core Engine Logic
-        masterAudio.addEventListener('ended', () => {
-            currentQueueIndex++;
-            if (currentQueueIndex < playlistQueue.length) playCurrentNode();
-            else endFullSession();
-        });
-
-        function handlePlayPause() {
-            if (isPlaying) {
-                masterAudio.pause();
-                isPlaying = false;
-                document.getElementById('playPauseBtn').innerText = "Resume";
-                document.getElementById('playPauseBtn').classList.remove('active-pulse');
-                updateStatus("Session paused.");
-            } else {
-                if (playlistQueue.length === 0) {
-                    if (!buildQueue()) return; // Stop if validation fails
-                }
-                
-                if (masterAudio.src) { masterAudio.play(); } 
-                else { playCurrentNode(); }
-                
-                isPlaying = true;
-                document.getElementById('playPauseBtn').innerText = "Pause";
-                document.getElementById('playPauseBtn').classList.add('active-pulse');
-                document.getElementById('skipBtn').disabled = false;
-                document.getElementById('resetBtn').style.display = "block";
-                toggleInputs(true);
-            }
-        }
-
-        function buildQueue() {
-            playlistQueue = []; currentQueueIndex = 0;
-            const cards = document.querySelectorAll('.track-card');
-            if (cards.length === 0) { alert("Add segments first."); return false; }
-
-            for (let card of cards) {
-                const fileInput = card.querySelector('input[type="file"]');
-                const loops = parseInt(card.getAttribute('data-loops'));
-                if (!fileInput.files.length) { alert("Please attach a file to every segment, or delete empty ones."); return false; }
-                
-                for(let i=0; i < loops; i++) {
-                    playlistQueue.push({
-                        file: fileInput.files[0], id: card.id, name: fileInput.files[0].name, loopStr: `${i+1} of ${loops}`
-                    });
-                }
-            }
-            return true;
-        }
-
-        function playCurrentNode() {
-            const item = playlistQueue[currentQueueIndex];
-            
-            // Clean up old memory links before creating new ones
-            if (masterAudio.src) URL.revokeObjectURL(masterAudio.src);
-            masterAudio.src = URL.createObjectURL(item.file);
-            masterAudio.play();
-
-            document.querySelectorAll('.track-card').forEach(c => c.classList.remove('playing-now'));
-            document.getElementById(item.id).classList.add('playing-now');
-            updateStatus(`Playing: ${item.name} (Loop ${item.loopStr})`);
-
-            // Sync with Lock Screen
-            if ('mediaSession' in navigator) {
-                navigator.mediaSession.metadata = new MediaMetadata({ title: item.name, artist: `Loop ${item.loopStr}` });
-                navigator.mediaSession.setActionHandler('play', handlePlayPause);
-                navigator.mediaSession.setActionHandler('pause', handlePlayPause);
-                navigator.mediaSession.setActionHandler('nexttrack', handleSkip);
-            }
-        }
-
-        function handleSkip() {
-            if (playlistQueue.length === 0) return;
-            const currentId = playlistQueue[currentQueueIndex].id;
-            // Skip past all loops of the current track
-            while(currentQueueIndex < playlistQueue.length && playlistQueue[currentQueueIndex].id === currentId) {
-                currentQueueIndex++;
-            }
-            if (currentQueueIndex < playlistQueue.length) playCurrentNode();
-            else endFullSession();
-        }
-
-        function endFullSession() {
-            masterAudio.pause(); masterAudio.src = "";
-            isPlaying = false; playlistQueue = []; currentQueueIndex = 0;
-            
-            document.querySelectorAll('.track-card').forEach(c => c.classList.remove('playing-now'));
-            document.getElementById('playPauseBtn').innerText = "Play Session";
-            document.getElementById('playPauseBtn').classList.remove('active-pulse');
-            document.getElementById('skipBtn').disabled = true;
-            document.getElementById('resetBtn').style.display = "none";
-            
-            updateStatus("Session completed and queue reset.");
-            toggleInputs(false);
-        }
-
-        function toggleInputs(lock) {
-            document.getElementById('addSegmentBtn').style.display = lock ? 'none' : 'block';
-            document.querySelectorAll('.btn-delete, .loop-counter button, .custom-file-btn').forEach(el => {
-                if(lock) el.classList.add('locked'); else el.classList.remove('locked');
-            });
-        }
-    </script>
+/* ---------- VR mode ---------- */
+if(navigator.xr){
+  navigator.xr.isSessionSupported("immersive-vr").then(ok=>{S.vrOK=ok;$("vrnote").textContent=ok?"VR session available.":"No immersive VR available in this browser.";updateButtons()}).catch(()=>{$("vrnote").textContent="VR check failed (embedded page?)."});
+}else $("vrnote").textContent="WebXR isn’t available in this browser.";
+$("vr").onclick=async()=>{
+  refresh();if(!S.manualMode)getCtx().resume();
+  try{
+    const sess=await navigator.xr.requestSession("immersive-vr");
+    const cv=document.createElement("canvas"),gl=cv.getContext("webgl",{xrCompatible:true,antialias:false,alpha:false});
+    if(gl.makeXRCompatible)await gl.makeXRCompatible();
+    sess.updateRenderState({baseLayer:new XRWebGLLayer(sess,gl)});
+    try{const r=sess.supportedFrameRates;if(r&&sess.updateTargetFrameRate){const pick=Array.from(r).filter(x=>x<=120).sort((a,b)=>b-a)[0];if(pick)await sess.updateTargetFrameRate(pick)}}catch(e){}
+    S.xr=sess;S.mode="vr";S.guard=performance.now()+600;
+    sess.addEventListener("selectstart",stopAll);sess.addEventListener("squeezestart",stopAll);
+    sess.addEventListener("end",()=>{S.xr=null;stopAll()});
+    if(S.manualMode)startManual();else await startPlayback();
+    const onFrame=()=>{
+      if(!S.playing)return;sess.requestAnimationFrame(onFrame);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,sess.renderState.baseLayer.framebuffer);
+      const c=isLit()?S.rgbf.map(v=>v*S.curM):[0,0,0];gl.clearColor(c[0],c[1],c[2],1);gl.clear(gl.COLOR_BUFFER_BIT);
+    };
+    sess.requestAnimationFrame(onFrame);
+  }catch(e){$("vrnote").textContent="Couldn’t start VR: "+(e.message||e)+". Try opening this page directly in the headset browser."}
+};
+</script>
 </body>
 </html>
-
