@@ -1,4 +1,4 @@
 # mindflow
-A really basic and honestly entirely vibe coded audio player for the purpose of looping modular audio files.
+A really basic and honestly entirely vibe coded music synced strobe light website i made for hypno purposes.. 
 
-it's kinda buggy, please reload the website if you run into issues, this is more of a personal tool
+it's quite intense so please be careful using it, don't use this if you're photosensitive, start slow.
