@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Beat Strobe</title>
-<meta name="claude:search" content="Music-synced flicker light. Load an audio file, the page maps its beat grid, then flashes a full-screen color at a multiple of the beat, phase-locked to the kicks. Works fullscreen in a desktop or phone browser and in a WebXR headset such as Meta Quest. Dim red by default, with brightness, duty cycle and latency controls and a tap-anywhere panic stop. Similar to a flicker light or dreamachine driven by BPM.">
+<meta name="claude:search" content="Music-synced flicker light. Load an audio file, the page maps its beat grid, then flashes a full-screen color at a multiple of the beat, phase-locked to the kicks. Runs fullscreen in any browser, including a Meta Quest browser, with solid, spiral, ray and ring patterns. Dim red by default, with brightness, duty cycle and latency controls and a tap-anywhere panic stop. Similar to a flicker light or dreamachine driven by BPM.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#f4f4f6;--card:#fff;--fg:#1a1a1f;--mut:#62626d;--line:#d9d9e0;--acc:#c0262d;--accfg:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -48,12 +48,22 @@ button.primary{background:linear-gradient(135deg,#7c3aed,#db2777);border:0;box-s
 .seg button{flex:1;border:0;border-radius:0;background:transparent;padding:10px}
 .seg button.on{background:rgba(139,92,246,.38);color:#fff}
 body.man .so,body:not(.man) .mo{display:none}
+#stage{overflow:hidden}
+#pat{position:absolute;left:50%;top:50%;width:150vmax;height:150vmax;transform:translate(-50%,-50%);opacity:0;will-change:transform,opacity}
+#after .orb{margin:10px 0}
 </style>
 </head>
 <body>
 <main>
 <div class="orb"></div><h1>Beat Strobe</h1>
-<p class="sub">Beat-locked flicker for desktop and VR. It maps the beat grid of a track, then flashes at a multiple of the beat, in phase with the kicks.</p>
+<p class="sub">Beat-locked flicker for any fullscreen browser, headset browsers included. It maps the beat grid of a track, then flashes at a multiple of the beat, in phase with the kicks.</p>
+
+<section id="after" class="card" hidden>
+<h2>Session ended</h2>
+<div class="orb"></div>
+<p>Take a minute. Keep the lights low, breathe slowly and stay seated before you stand up. Drink some water. If you feel off (headache, dizziness, confusion), don’t restart.</p>
+<button id="dismiss">Okay</button>
+</section>
 
 <section class="card warn">
 <h2>Read this first</h2>
@@ -98,7 +108,9 @@ body.man .so,body:not(.man) .mo{display:none}
 <div class="row"><label for="mf0">Start</label><input id="mf0" type="range" min="1" max="20" step="0.5" value="10" data-u=" Hz"><output></output></div>
 <div class="row"><label for="mf1">End</label><input id="mf1" type="range" min="1" max="20" step="0.5" value="10" data-u=" Hz"><output></output></div>
 <div class="row"><label for="mdur">Duration</label><input id="mdur" type="range" min="0" max="60" step="1" value="0" data-u=" min"><output></output></div>
-<p class="note">No audio, no sync. Duration 0 holds the Start frequency until you stop it. Otherwise the frequency glides from Start to End over the duration, then it stops on its own. Capped at 20 Hz.</p>
+<label><input type="checkbox" id="iso"> Isochronic tone, pulsing with the flicker</label>
+<div class="row"><label for="isovol">Tone volume</label><input id="isovol" type="range" min="2" max="40" step="1" value="12" data-u="%"><output></output></div>
+<p class="note">The tone is a 200 Hz carrier pulsing at the flicker rate. It’s frequency-matched to the light, only roughly phase-matched. Duration 0 holds the Start frequency until you stop it. Otherwise the frequency glides from Start to End over the duration, then it stops on its own. Capped by Max frequency under Safety.</p>
 <p id="minfo" class="note"></p>
 </section>
 
@@ -108,26 +120,37 @@ body.man .so,body:not(.man) .mo{display:none}
 <div class="row2 so"><label for="mult">Multiple of beat</label>
 <select id="mult"><option value="0">Auto (closest to target)</option><option value="1">×1</option><option value="2">×2</option><option value="3">×3</option><option value="4">×4</option><option value="5">×5</option><option value="6">×6</option><option value="8">×8</option><option value="12">×12</option></select></div>
 <div class="row2"><label for="col">Color</label>
-<select id="col"><option value="255,0,0">Deep red</option><option value="255,120,0">Amber</option><option value="255,255,255">White</option><option value="40,90,255">Blue</option></select></div>
-<div class="row"><label for="br">Brightness</label><input id="br" type="range" min="3" max="100" step="1" value="15" data-u="%"><output></output></div>
+<select id="col"><option value="255,0,0">Deep red</option><option value="255,120,0" selected>Amber</option><option value="255,255,255">White</option><option value="40,90,255">Blue</option></select></div>
+<div class="row2"><label for="ptn">Pattern</label><select id="ptn"><option value="solid">Solid</option><option value="spiral" selected>Spiral</option><option value="rays">Rays</option><option value="rings">Rings</option></select>
+<label for="detail">Detail</label><select id="detail"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+<div class="row"><label for="spin">Spin</label><input id="spin" type="range" min="-10" max="10" step="0.5" value="1" data-u=" rpm"><output></output></div>
+<div class="row"><label for="depth">Flash depth</label><input id="depth" type="range" min="20" max="100" step="5" value="100" data-u="%"><output></output></div>
+<div class="row"><label for="br">Brightness</label><input id="br" type="range" min="3" max="100" step="1" value="10" data-u="%"><output></output></div>
 <div class="row"><label for="duty">On-time</label><input id="duty" type="range" min="20" max="70" step="5" value="50" data-u="%"><output></output></div>
 <div class="row so"><label for="lat">Sync offset</label><input id="lat" type="range" min="-150" max="150" step="5" value="0" data-u=" ms"><output></output></div>
-<p class="note so">Positive offset flashes later. Tune it until the flash feels glued to the kick. Frequency is capped at 20 Hz.</p>
+<p class="note so">Positive offset flashes later. Tune it until the flash feels glued to the kick. Lower flash depth keeps the pattern visible between flashes, which is gentler.</p>
+</section>
+
+<section class="card">
+<h2>Safety</h2>
+<div class="row2"><label for="cap">Max frequency</label><select id="cap"><option value="10">10 Hz</option><option value="12" selected>12 Hz</option><option value="15">15 Hz</option><option value="20">20 Hz (higher risk)</option></select></div>
+<div class="row"><label for="fin">Fade in</label><input id="fin" type="range" min="0" max="120" step="5" value="30" data-u=" s"><output></output></div>
+<div class="row"><label for="lim">Session limit</label><input id="lim" type="range" min="0" max="60" step="1" value="10" data-u=" min"><output></output></div>
+<p class="note">The limit fades the light out over its last 10 seconds, then stops. 0 means no limit. Red, high contrast and 15–25 Hz are the most provocative combinations. Sit or lie down, and don’t run it tired or intoxicated.</p>
+<p id="warnline" class="note"></p>
 </section>
 
 <section class="card">
 <h2>Start</h2>
 <div class="row2">
 <button id="go" class="primary" disabled>Start (this screen)</button>
-<button id="vr" disabled>Enter VR</button>
 </div>
-<p class="note">Desktop: tap, click or press any key to stop. VR: set everything above first, then any controller button stops and exits. In VR the page asks for the highest refresh rate the headset offers. If VR is greyed out, open this page directly in the headset browser, not embedded.</p>
-<p class="note" id="vrnote"></p>
+<p class="note">Tap, click or press any key to stop. On a Quest, open this in the Meta Browser and go fullscreen to use it as a big virtual screen.</p>
 </section>
 </div>
 </main>
 
-<div id="stage" hidden><div id="hint">Tap or press any key to stop</div></div>
+<div id="stage" hidden><div id="pat"></div><div id="hint">Tap or press any key to stop</div></div>
 
 <script>
 "use strict";
@@ -181,7 +204,7 @@ function computeNk(){
   S.Nk=B.map((b,k)=>{
     if(S.idrive==="bri"||man)return S.N;
     const nx=B[k+1]||b+60/S.bpm,bh=1/(nx-b),tf=Math.max(3,tHz*mOf(iAt((b+nx)/2)));
-    return Math.max(1,Math.min(Math.round(tf/bh),Math.floor(20/bh)||1));
+    return Math.max(1,Math.min(Math.round(tf/bh),Math.floor(S.cap/bh)||1));
   });
 }
 function fitGrid(b0,span){
@@ -231,23 +254,24 @@ $("dbl").onclick=()=>{if(S.bpm*2<=220){$("bpm").value=(S.bpm*2).toFixed(1);$("bp
 $("ack").onchange=()=>{$("app").classList.toggle("locked",!$("ack").checked);updateButtons()};
 function updateButtons(){
   const ok=$("ack").checked&&(S.manualMode||(S.beats&&S.beats.length>=4));
-  $("go").disabled=!ok;$("vr").disabled=!(ok&&S.vrOK);
+  $("go").disabled=!ok;
 }
 function readCtl(){
   S.duty=$("duty").value/100;S.latency=$("lat").value/1000;S.half=$("halfbeat").checked;
   const base=$("col").value.split(",").map(Number),b=$("br").value/100;
   S.rgb="rgb("+base.map(v=>Math.round(v*b)).join(",")+")";S.rgbf=base.map(v=>v/255*b);S.base=base;S.b=b;S.idrive=$("idrive").value;S.idepth=$("idepth").value/100;
+  S.cap=+$("cap").value;S.fin=+$("fin").value;S.lim=+$("lim").value;S.depth=$("depth").value/100;S.spin=+$("spin").value;
   document.querySelectorAll("input[type=range]").forEach(r=>r.nextElementSibling.textContent=r.value+(r.dataset.u||""));
 }
 function refresh(){
   readCtl();
-  const mf0=+$("mf0").value,mf1=+$("mf1").value,md=+$("mdur").value;
+  const mf0=Math.min(S.cap,+$("mf0").value),mf1=Math.min(S.cap,+$("mf1").value),md=+$("mdur").value;if(S.manualMode)warn(Math.max(mf0,mf1));
   $("minfo").textContent=(md>0?mf0+" → "+mf1+" Hz over "+md+" min":mf0+" Hz, constant")+" · display ≈ "+S.hz+" Hz ("+(S.hz/mf0).toFixed(1)+" frames per cycle at start)";
   if(!S.beats){$("info").textContent="Load a track to begin.";return}
   const bh=S.bpm/60,m=+$("mult").value;
   let N=m||Math.round(+$("hz").value/bh);
-  N=Math.max(1,Math.min(N,Math.floor(20/bh)||1));
-  S.N=N;S.f=N*bh;computeNk();
+  N=Math.max(1,Math.min(N,Math.floor(S.cap/bh)||1));
+  S.N=N;S.f=N*bh;computeNk();if(!S.manualMode)warn(S.f);
   $("info").textContent="Beat ≈ "+S.bpm.toFixed(1)+" BPM · "+S.beats.length+" beats mapped · ×"+N+" → "+S.f.toFixed(1)+" Hz · display ≈ "+S.hz+" Hz ("+(S.hz/S.f).toFixed(1)+" frames per cycle)";
 }
 document.addEventListener("input",refresh);
@@ -270,7 +294,7 @@ function beatPos(t){
 }
 function manualLit(){
   S.curM=1;const t=(performance.now()-S.mt0)/1000;if(t<0)return false;
-  const f0=+$("mf0").value,f1=+$("mf1").value,D=+$("mdur").value*60;let ph;
+  const f0=Math.min(S.cap,+$("mf0").value),f1=Math.min(S.cap,+$("mf1").value),D=+$("mdur").value*60;let ph;
   if(D>0){if(t>=D){stopAll();return false}ph=f0*t+(f1-f0)*t*t/(2*D)}else ph=f0*t;
   return((ph%1)+1)%1<S.duty;
 }
@@ -290,11 +314,11 @@ async function startPlayback(){
   src.onended=()=>{if(S.playing)stopAll()};src.start(at);
 }
 function stopAll(){
-  if(!S.playing&&!S.xr)return;
+  if(!S.playing)return;
   S.playing=false;try{S.src&&S.src.stop()}catch(e){}S.src=null;
-  $("stage").hidden=true;
+  $("stage").hidden=true;$("after").hidden=false;window.scrollTo(0,0);
   if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
-  const x=S.xr;S.xr=null;if(x)x.end().catch(()=>{});
+  if(S.tone){const T=S.tone,t=ctx.currentTime;S.tone=null;T.m.gain.cancelScheduledValues(t);T.m.gain.setTargetAtTime(0,t,.04);setTimeout(()=>{try{T.car.stop();T.lfo.stop()}catch(e){}},400)}
   S.mode="";
 }
 ["keydown"].forEach(ev=>document.addEventListener(ev,()=>{if(S.playing&&performance.now()>S.guard)stopAll()}));
@@ -304,12 +328,12 @@ document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement
 /* ---------- desktop mode ---------- */
 $("go").onclick=async()=>{
   refresh();if(!S.manualMode)getCtx().resume();
-  S.guard=performance.now()+500;S.mode="desk";
+  S.guard=performance.now()+500;S.mode="desk";S.t0=performance.now();buildPattern();
   $("stage").hidden=false;$("stage").style.background="#000";
   $("hint").style.opacity=1;setTimeout(()=>$("hint").style.opacity=0,2500);
   try{await document.documentElement.requestFullscreen()}catch(e){}
   if(S.manualMode)startManual();else await startPlayback();
-  const frame=()=>{if(!S.playing)return;$("stage").style.background=isLit()?rgbOf(S.curM):"#000";requestAnimationFrame(frame)};
+  const frame=()=>{if(!S.playing)return;S.fade=envMul();paint(isLit());requestAnimationFrame(frame)};
   requestAnimationFrame(frame);
 };
 
@@ -317,32 +341,44 @@ $("go").onclick=async()=>{
 S.manualMode=false;
 function setMode(m){S.manualMode=m==="man";document.body.classList.toggle("man",S.manualMode);$("mSync").classList.toggle("on",!S.manualMode);$("mMan").classList.toggle("on",S.manualMode);updateButtons();refresh()}
 $("mSync").onclick=()=>setMode("sync");$("mMan").onclick=()=>setMode("man");
-function startManual(){S.mt0=performance.now()+400;S.playing=true}
+function startManual(){S.mt0=performance.now()+400;S.playing=true;if($("iso").checked)startTone()}
+$("dismiss").onclick=()=>{$("after").hidden=true};
+function warn(f){$("warnline").textContent=f>=15?"⚠ This frequency is in the highest-risk range (15–25 Hz).":""}
+function envMul(){
+  const e=(performance.now()-S.t0)/1000;let f=S.fin>0?Math.min(1,e/S.fin):1;
+  if(S.lim>0){const r=S.lim*60-e;if(r<=0){stopAll();return 0}f*=Math.min(1,r/10)}
+  return f;
+}
+function spiralSvg(arms,c){
+  let d="";const turns=7,k=100/(2*Math.PI*turns);
+  for(let a=0;a<arms;a++){const o=a*2*Math.PI/arms;for(let t=0;t<=2*Math.PI*turns;t+=.08){const r=k*t;d+=(t?"L":"M")+(r*Math.cos(t+o)).toFixed(1)+" "+(r*Math.sin(t+o)).toFixed(1)}}
+  return '<svg viewBox="-100 -100 200 200" width="100%" height="100%"><path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+(Math.PI*k/arms).toFixed(2)+'"/></svg>';
+}
+function buildPattern(){
+  const p=$("pat"),c="rgb("+S.base.join(",")+")",d=+$("detail").value,t=$("ptn").value;
+  S.ptn=t;p.style.background="none";p.innerHTML="";
+  if(t==="solid")p.style.background=c;
+  else if(t==="rays"){const g=180/(4*d);p.style.background="repeating-conic-gradient("+c+" 0 "+g+"deg,transparent "+g+"deg "+2*g+"deg)"}
+  else if(t==="rings"){const w=4/d;p.style.background="repeating-radial-gradient(circle,"+c+" 0 "+w+"vmax,transparent "+w+"vmax "+2*w+"vmax)"}
+  else p.innerHTML=spiralSvg(d,c);
+}
+function paint(lit){
+  const p=$("pat"),a=S.spin*6*(performance.now()-S.t0)/1000;
+  p.style.opacity=S.b*(S.curM||1)*(S.fade||0)*(lit?1:1-S.depth);
+  p.style.transform="translate(-50%,-50%) rotate("+a+"deg)"+(S.ptn==="rings"?" scale("+(1+.12*Math.sin(a*Math.PI/180))+")":"");
+}
+function startTone(){
+  const c=getCtx();c.resume();
+  const t0=c.currentTime+.4,vol=$("isovol").value/100,f0=Math.min(S.cap,+$("mf0").value),f1=Math.min(S.cap,+$("mf1").value),D=+$("mdur").value*60;
+  const car=c.createOscillator(),lfo=c.createOscillator(),g=c.createGain(),lg=c.createGain(),m=c.createGain();
+  car.frequency.value=200;g.gain.value=.5;lg.gain.value=.5;
+  lfo.frequency.setValueAtTime(f0,t0);if(D>0)lfo.frequency.linearRampToValueAtTime(f1,t0+D);
+  m.gain.setValueAtTime(0,t0);m.gain.linearRampToValueAtTime(vol,t0+Math.max(.1,S.fin));
+  if(S.lim>0&&S.lim*60-10>S.fin){m.gain.setValueAtTime(vol,t0+S.lim*60-10);m.gain.linearRampToValueAtTime(0,t0+S.lim*60)}
+  lfo.connect(lg);lg.connect(g.gain);car.connect(g);g.connect(m);m.connect(c.destination);
+  car.start(t0);lfo.start(t0);S.tone={car,lfo,m};
+}
 
-/* ---------- VR mode ---------- */
-if(navigator.xr){
-  navigator.xr.isSessionSupported("immersive-vr").then(ok=>{S.vrOK=ok;$("vrnote").textContent=ok?"VR session available.":"No immersive VR available in this browser.";updateButtons()}).catch(()=>{$("vrnote").textContent="VR check failed (embedded page?)."});
-}else $("vrnote").textContent="WebXR isn’t available in this browser.";
-$("vr").onclick=async()=>{
-  refresh();if(!S.manualMode)getCtx().resume();
-  try{
-    const sess=await navigator.xr.requestSession("immersive-vr");
-    const cv=document.createElement("canvas"),gl=cv.getContext("webgl",{xrCompatible:true,antialias:false,alpha:false});
-    if(gl.makeXRCompatible)await gl.makeXRCompatible();
-    sess.updateRenderState({baseLayer:new XRWebGLLayer(sess,gl)});
-    try{const r=sess.supportedFrameRates;if(r&&sess.updateTargetFrameRate){const pick=Array.from(r).filter(x=>x<=120).sort((a,b)=>b-a)[0];if(pick)await sess.updateTargetFrameRate(pick)}}catch(e){}
-    S.xr=sess;S.mode="vr";S.guard=performance.now()+600;
-    sess.addEventListener("selectstart",stopAll);sess.addEventListener("squeezestart",stopAll);
-    sess.addEventListener("end",()=>{S.xr=null;stopAll()});
-    if(S.manualMode)startManual();else await startPlayback();
-    const onFrame=()=>{
-      if(!S.playing)return;sess.requestAnimationFrame(onFrame);
-      gl.bindFramebuffer(gl.FRAMEBUFFER,sess.renderState.baseLayer.framebuffer);
-      const c=isLit()?S.rgbf.map(v=>v*S.curM):[0,0,0];gl.clearColor(c[0],c[1],c[2],1);gl.clear(gl.COLOR_BUFFER_BIT);
-    };
-    sess.requestAnimationFrame(onFrame);
-  }catch(e){$("vrnote").textContent="Couldn’t start VR: "+(e.message||e)+". Try opening this page directly in the headset browser."}
-};
 </script>
 </body>
 </html>
